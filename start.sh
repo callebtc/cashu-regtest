@@ -143,7 +143,7 @@ if [ "$failed" = "false" ] && [ "$bark_enabled" = "true" ]; then
   cashu-bark-e2e || exit 1
 fi
 if [ "$failed" = "false" ] && [ "$arkade_enabled" = "true" ]; then
-  docker compose --profile arkade-test run --rm --build --no-deps arkade-test regtest/setup.mjs || exit 1
+  docker compose --profile arkade-test run --rm --no-deps arkade-test regtest/setup.mjs || exit 1
   # Start Lightning swaps only after their wallets are initialized and funded.
   docker compose --profile arkade --profile arkade-late up -d arkade-boltz || exit 1
   docker compose --profile arkade-test run --rm --no-deps arkade-test regtest/e2e.mjs || exit 1

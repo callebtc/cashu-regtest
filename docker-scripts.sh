@@ -73,7 +73,7 @@ clightning_create_rune() {
 # all fall through to building, which still works. CASHU_REGTEST_IMAGE_PREFIX overrides the registry
 # path; set it empty to never pull.
 cashu-regtest-pull-images(){
-  local prefix arch wanted image remote
+  local prefix arch pull_profiles wanted image remote
   prefix="${CASHU_REGTEST_IMAGE_PREFIX-ghcr.io/callebtc/cashu-regtest}"
   if [ -z "$prefix" ]; then
     return 0
@@ -86,8 +86,19 @@ cashu-regtest-pull-images(){
     return 0
   fi
   # Same derivation as the images workflow, and it honors COMPOSE_PROFILES, so only the images the
-  # enabled profiles actually need are pulled. Deduplicated by image name.
-  wanted=$(docker compose config --format json 2>/dev/null \
+  # enabled profiles actually need are pulled. Include one-shot test runner profiles paired with
+  # enabled stacks (spark-test, arkade-test) so they reuse prebuilt images too. Deduplicated by
+  # image name.
+  pull_profiles="${COMPOSE_PROFILES:-}"
+  case ",$pull_profiles," in
+    *,spark-test,*) ;;
+    *,spark,*) pull_profiles="${pull_profiles},spark-test" ;;
+  esac
+  case ",$pull_profiles," in
+    *,arkade-test,*) ;;
+    *,arkade,*) pull_profiles="${pull_profiles},arkade-test" ;;
+  esac
+  wanted=$(COMPOSE_PROFILES="$pull_profiles" docker compose config --format json 2>/dev/null \
     | jq -r '[ .services | to_entries[] | select(.value.build != null) ]
              | group_by(.value.image) | map(.[0].value.image) | .[]' 2>/dev/null)
   if [ -z "$wanted" ]; then
@@ -314,7 +325,7 @@ cashu-spark-fund-ssp(){
 
 cashu-spark-e2e(){
   e2e_output_file=$(mktemp)
-  if ! docker compose --profile spark --profile spark-test run --rm --build --no-deps spark-test \
+  if ! docker compose --profile spark --profile spark-test run --rm --no-deps spark-test \
     > "$e2e_output_file"; then
     cat "$e2e_output_file"
     rm -f "$e2e_output_file"

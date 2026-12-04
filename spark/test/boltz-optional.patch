@@ -1,0 +1,75 @@
+diff --git a/crates/breez-sdk/core/Cargo.toml b/crates/breez-sdk/core/Cargo.toml
+index 1111111..2222222 100644
+--- a/crates/breez-sdk/core/Cargo.toml
++++ b/crates/breez-sdk/core/Cargo.toml
+@@ -30,6 +30,7 @@ turnkey = ["dep:turnkey_enclave_encrypt"]
+ # Additionally accept P-256 (Turnkey's default) API keys for stamping, alongside
+ # the always-available secp256k1. Pulls in the `p256` crate.
+ turnkey-p256 = ["turnkey", "dep:p256"]
++boltz = ["dep:boltz-client"]
+ 
+ [lib]
+ crate-type = ["staticlib", "cdylib", "lib"]
+@@ -43,7 +44,7 @@ base64.workspace = true
+ bip39.workspace = true
+ bitcoin.workspace = true
+ bitflags.workspace = true
+-boltz-client.workspace = true
++boltz-client = { workspace = true, optional = true }
+ breez-sdk-common.workspace = true
+ platform-utils.workspace = true
+ chrono.workspace = true
+diff --git a/crates/breez-sdk/core/src/cross_chain/mod.rs b/crates/breez-sdk/core/src/cross_chain/mod.rs
+index 1111111..2222222 100644
+--- a/crates/breez-sdk/core/src/cross_chain/mod.rs
++++ b/crates/breez-sdk/core/src/cross_chain/mod.rs
+@@ -3,12 +3,16 @@
+ //! The [`CrossChainService`] trait abstracts route discovery, quoting, and
+ //! sending. Each provider module (e.g. `orchestra`, `boltz`) implements it.
+ 
++#[cfg(feature = "boltz")]
+ pub(crate) mod boltz;
++#[cfg(feature = "boltz")]
+ pub(crate) mod boltz_event_listener;
++#[cfg(feature = "boltz")]
+ pub(crate) mod boltz_storage_adapter;
+ mod cached_fiat;
+ mod orchestra;
+ 
++#[cfg(feature = "boltz")]
+ pub(crate) use boltz::BoltzService;
+ pub(crate) use cached_fiat::{CachedFiatService, DEFAULT_FIAT_CACHE_TTL};
+ pub(crate) use orchestra::{BreezServerOrchestraConfigResolver, OrchestraService};
+diff --git a/crates/breez-sdk/core/src/error.rs b/crates/breez-sdk/core/src/error.rs
+index 1111111..2222222 100644
+--- a/crates/breez-sdk/core/src/error.rs
++++ b/crates/breez-sdk/core/src/error.rs
+@@ -140,6 +140,7 @@ impl From<flashnet::FlashnetError> for SdkError {
+     }
+ }
+ 
++#[cfg(feature = "boltz")]
+ impl From<boltz_client::BoltzError> for SdkError {
+     fn from(e: boltz_client::BoltzError) -> Self {
+         use boltz_client::BoltzError;
+diff --git a/crates/breez-sdk/core/src/sdk_builder.rs b/crates/breez-sdk/core/src/sdk_builder.rs
+index 1111111..2222222 100644
+--- a/crates/breez-sdk/core/src/sdk_builder.rs
++++ b/crates/breez-sdk/core/src/sdk_builder.rs
+@@ -1156,6 +1156,7 @@ fn build_cross_chain_context(
+         );
+     }
+ 
++    #[cfg(feature = "boltz")]
+     match crate::cross_chain::BoltzService::build(
+         config.network,
+         Arc::clone(spark_wallet),
+@@ -1178,6 +1179,8 @@ fn build_cross_chain_context(
+             tracing::error!("Failed to initialize Boltz provider: {e:?}");
+         }
+     }
++    #[cfg(not(feature = "boltz"))]
++    let _ = (ecies, lightning_sender, shutdown_receiver);
+ 
+     providers
+ }
