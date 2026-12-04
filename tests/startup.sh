@@ -317,7 +317,11 @@ echo 'Spark withdrawal wallet initialization failure regression passed'
        hash:($peer + .),preimage:"fixture-preimage"})) | flatten}')
   docker() {
     case " $* " in
-      *' run '*) printf '%s\n' "$fixture" ;;
+      *' run '*)
+        case " $* " in
+          *' --build '*) echo 'ERROR: spark-test forced rebuild instead of using pulled/local image' >&2; return 1 ;;
+        esac
+        printf '%s\n' "$fixture" ;;
       *' exec '*)
         case "$scenario" in
           db-failure) return 1 ;;
@@ -344,3 +348,30 @@ echo 'Spark withdrawal wallet initialization failure regression passed'
   done
 )
 echo 'Breez backend settlement and operator-query failure regressions passed'
+
+(
+  # Pulling prebuilt images must include one-shot test runner profiles paired with enabled stacks.
+  pulled_file=$(mktemp)
+  trap 'rm -f "$pulled_file"' EXIT
+  docker() {
+    case "$1 $2" in
+      'version --format') echo amd64 ;;
+      'compose config')
+        case ",${COMPOSE_PROFILES:-}," in
+          *,spark-test,*) echo '{"services":{"spark-test":{"image":"cashu-breez-test:test","build":{"context":"./spark/test"}}}}' ;;
+          *,arkade-test,*) echo '{"services":{"arkade-test":{"image":"cashu-arkade-client:test","build":{"context":"./arkade/client-build"}}}}' ;;
+          *) echo '{"services":{}}' ;;
+        esac ;;
+      'image inspect') return 1 ;;
+      'pull --quiet') printf '%s\n' "$5" >> "$pulled_file" ;;
+      'tag '*) return 0 ;;
+      *) return 1 ;;
+    esac
+  }
+  COMPOSE_PROFILES=spark CASHU_REGTEST_IMAGE_PREFIX=ghcr.io/example cashu-regtest-pull-images >/dev/null
+  grep -qx 'ghcr.io/example/cashu-breez-test:test' "$pulled_file"
+  : > "$pulled_file"
+  COMPOSE_PROFILES=arkade CASHU_REGTEST_IMAGE_PREFIX=ghcr.io/example cashu-regtest-pull-images >/dev/null
+  grep -qx 'ghcr.io/example/cashu-arkade-client:test' "$pulled_file"
+)
+echo 'Prebuilt test-runner image pull regressions passed'

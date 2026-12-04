@@ -229,7 +229,7 @@ wallet, not the former forked Spark JavaScript wallet.
 
 Pinned revisions (checked 2026-09-08):
 
-* Client: unmodified `breez/spark-sdk@a3fac0e8f1f38e7e3dca110a22f37dd3264e2bde` (official upstream main at verification time; MIT).
+* Client: `breez/spark-sdk@a3fac0e8f1f38e7e3dca110a22f37dd3264e2bde` (MIT), with `spark/test/boltz-optional.patch` gating the unused Boltz cross-chain provider behind an off-by-default `boltz` feature (matching upstream `02524ed321`) so source builds do not fetch the private `breez/boltz-client` repo.
 * SSP: `benthecarman/open-ssp@25eec4a8c492a16a4d1962b7115430181a8200ad` (now explicitly MIT-licensed).
 * Provider-internal SDK: `benthecarman/spark-sdk@2472fdc0e136868eb10e5ad9f501a7e740080f04`, the SSP's pinned fork of that Breez revision.
 * Operators: `benthecarman/spark@83cca565c3cce1a4692cedef601fef553ed0249b`, the SSP's compatible Spark fork (Apache-2.0).

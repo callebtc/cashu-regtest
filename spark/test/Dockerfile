@@ -2,7 +2,9 @@ FROM rust:1.92-slim-bookworm AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends protobuf-compiler libprotobuf-dev pkg-config libssl-dev git \
  && rm -rf /var/lib/apt/lists/*
 ADD https://github.com/breez/spark-sdk/archive/a3fac0e8f1f38e7e3dca110a22f37dd3264e2bde.tar.gz /tmp/sdk.tar.gz
-RUN mkdir /sdk && tar -xzf /tmp/sdk.tar.gz --strip-components=1 -C /sdk
+COPY boltz-optional.patch /tmp/boltz-optional.patch
+RUN mkdir /sdk && tar -xzf /tmp/sdk.tar.gz --strip-components=1 -C /sdk \
+ && (cd /sdk && git apply /tmp/boltz-optional.patch)
 WORKDIR /app
 ENV CARGO_BUILD_JOBS=2
 COPY Cargo.toml Cargo.lock ./
